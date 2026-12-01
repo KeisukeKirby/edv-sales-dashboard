@@ -115,10 +115,11 @@ th .arrow{color:var(--accent);}
   position:sticky;left:0;z-index:1;
   background-color:var(--pinned-cell-bg,var(--panel));
   background-image:var(--pinned-cell-tint,none);
-  max-width:clamp(7rem,36vw,17rem);white-space:normal;overflow-wrap:anywhere;
+  max-width:clamp(7rem,36vw,17rem);white-space:normal;overflow-wrap:break-word;
   box-shadow:inset -1px 0 var(--line);
 }
 .box{--pinned-cell-bg:var(--panel-2);}
+.tbl-scroll:not(#bdTable,#vffCDetail) tr > .ym{white-space:nowrap;max-width:none;} /* year-month labels stay on one line */
 .tbl-scroll tr.period{--pinned-cell-tint:linear-gradient(rgba(255,255,255,.02),rgba(255,255,255,.02));}
 .tbl-scroll tr.hl{--pinned-cell-tint:linear-gradient(rgba(232,163,61,.10),rgba(232,163,61,.10));}
 .name-cell{display:inline-flex;align-items:center;gap:8px;}
@@ -1128,9 +1129,9 @@ function renderChMonthly() {
   // channels across the top, months (then roll-ups) down the side
   detailToggle('chDetailBtn', 'chDetail', () => {
     const chs = idx ? PRODUCT_CH : CH, cols = detailCols();
-    let h = `<table><thead><tr><th>${t('col_ym')}</th>${chs.map(c => `<th style="white-space:normal;min-width:84px"><span class="name-cell">${sw(GCOLOR(GROUP_OF[c]))}${esc(chName(c))}</span></th>`).join('')}<th>${t('total')}</th></tr></thead><tbody>`;
+    let h = `<table><thead><tr><th class="ym">${t('col_ym')}</th>${chs.map(c => `<th style="white-space:normal;min-width:84px"><span class="name-cell">${sw(GCOLOR(GROUP_OF[c]))}${esc(chName(c))}</span></th>`).join('')}<th>${t('total')}</th></tr></thead><tbody>`;
     cols.forEach(col => { const vs = chs.map(c => chSum(c, col.months)[idx]);
-      h += `<tr class="${col.roll ? 'period' : ''}"><td>${esc(col.roll ? col.label : col.months[0].slice(0, 4) + ' ' + mName(col.months[0]))}</td>${vs.map(v => `<td>${v ? fmt(v) : '–'}</td>`).join('')}<td><b>${fmt(vs.reduce((a, b) => a + b, 0))}</b></td></tr>`; });
+      h += `<tr class="${col.roll ? 'period' : ''}"><td class="ym">${esc(col.roll ? col.label : col.months[0].slice(0, 4) + ' ' + mName(col.months[0]))}</td>${vs.map(v => `<td>${v ? fmt(v) : '–'}</td>`).join('')}<td><b>${fmt(vs.reduce((a, b) => a + b, 0))}</b></td></tr>`; });
     return h + '</tbody></table>';
   });
   detailToggle('chQtyBtn', 'chQty', null, 'qty_detail', 'qty_detail_hide');
@@ -1239,8 +1240,8 @@ function renderWeekdayByMonth() {
   const val = c => (avg ? (c.n ? c.tot / c.n : 0) : c.tot);
   const max = Math.max(0, ...grid.flatMap(g => g.w.map(val)));
   const tint = v => (max && v > 0 ? `background:rgba(232,163,61,${(0.06 + 0.34 * v / max).toFixed(3)})` : '');
-  const head = `<th>${t('col_ym')}</th>${WEEKDAYS[LANG].map((w, i) => `<th style="${i === 5 ? 'color:#6da7ec' : i === 6 ? 'color:#ee8585' : ''}">${esc(w)}</th>`).join('')}<th>${avg ? t('wd_avg') : t('wd_total')}</th>`;
-  const body = grid.map(g => `<tr><td>${esc(g.m.slice(0, 4) + ' ' + mName(g.m))}</td>${g.w.map(c => `<td style="${tint(val(c))}">${c.tot > 0 ? k1(val(c)) : '–'}</td>`).join('')}<td><b>${k1(avg ? g.tot / g.n : g.tot)}</b></td></tr>`).join('');
+  const head = `<th class="ym">${t('col_ym')}</th>${WEEKDAYS[LANG].map((w, i) => `<th style="${i === 5 ? 'color:#6da7ec' : i === 6 ? 'color:#ee8585' : ''}">${esc(w)}</th>`).join('')}<th>${avg ? t('wd_avg') : t('wd_total')}</th>`;
+  const body = grid.map(g => `<tr><td class="ym">${esc(g.m.slice(0, 4) + ' ' + mName(g.m))}</td>${g.w.map(c => `<td style="${tint(val(c))}">${c.tot > 0 ? k1(val(c)) : '–'}</td>`).join('')}<td><b>${k1(avg ? g.tot / g.n : g.tot)}</b></td></tr>`).join('');
   // bottom row: the whole shown period, per weekday
   const all = [...Array(7)].map((_, i) => grid.reduce((a, g) => ({ tot: a.tot + g.w[i].tot, n: a.n + g.w[i].n }), { tot: 0, n: 0 }));
   const allTot = all.reduce((a, c) => a + c.tot, 0), allN = all.reduce((a, c) => a + c.n, 0);
