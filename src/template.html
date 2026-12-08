@@ -1129,9 +1129,10 @@ function renderChMonthly() {
   // channels across the top, months (then roll-ups) down the side
   detailToggle('chDetailBtn', 'chDetail', () => {
     const chs = idx ? PRODUCT_CH : CH, cols = detailCols();
-    let h = `<table><thead><tr><th class="ym">${t('col_ym')}</th>${chs.map(c => `<th style="white-space:normal;min-width:84px"><span class="name-cell">${sw(GCOLOR(GROUP_OF[c]))}${esc(chName(c))}</span></th>`).join('')}<th>${t('total')}</th></tr></thead><tbody>`;
+    // total sits right after the month, before the first channel (user request)
+    let h = `<table><thead><tr><th class="ym">${t('col_ym')}</th><th>${t('total')}</th>${chs.map(c => `<th style="white-space:normal;min-width:84px"><span class="name-cell">${sw(GCOLOR(GROUP_OF[c]))}${esc(chName(c))}</span></th>`).join('')}</tr></thead><tbody>`;
     cols.forEach(col => { const vs = chs.map(c => chSum(c, col.months)[idx]);
-      h += `<tr class="${col.roll ? 'period' : ''}"><td class="ym">${esc(col.roll ? col.label : col.months[0].slice(0, 4) + ' ' + mName(col.months[0]))}</td>${vs.map(v => `<td>${v ? fmt(v) : '–'}</td>`).join('')}<td><b>${fmt(vs.reduce((a, b) => a + b, 0))}</b></td></tr>`; });
+      h += `<tr class="${col.roll ? 'period' : ''}"><td class="ym">${esc(col.roll ? col.label : col.months[0].slice(0, 4) + ' ' + mName(col.months[0]))}</td><td><b>${fmt(vs.reduce((a, b) => a + b, 0))}</b></td>${vs.map(v => `<td>${v ? fmt(v) : '–'}</td>`).join('')}</tr>`; });
     return h + '</tbody></table>';
   });
   detailToggle('chQtyBtn', 'chQty', null, 'qty_detail', 'qty_detail_hide');
