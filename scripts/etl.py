@@ -27,8 +27,8 @@ from pathlib import Path
 import openpyxl
 
 ROOT = Path(__file__).resolve().parent.parent
-# Every export in data/raw/ (gitignored; Downloads gets cleaned) is read and combined:
-# one file per period, e.g. Jan-Aug then a monthly file each month after.
+# Every export in data/raw/ (gitignored; Downloads gets cleaned) is read and combined;
+# when exports overlap, each month comes from the newest one (see main()).
 SRCS = [Path(a) for a in sys.argv[1:]] or sorted((ROOT / 'data' / 'raw').glob('order_detail_*.xlsx'))
 OUT = ROOT / 'data' / 'records.json'
 
@@ -139,6 +139,10 @@ def classify_channel(wh, ch, order_no, d):
     order_no = str(order_no)
     if ch in ONLINE_CHANNELS:
         return ONLINE_CHANNELS[ch]
+    if not ch and wh == 'Coollabo Cen LP 3F' and order_no.startswith(('TX', 'TIV')) and d >= date(2026, 10, 1):
+        # from Oct 2026, blank-channel tax invoices raised at the Central LP (Coollabo)
+        # counter are Central LP sales in the accounting team's final figures, not Online
+        return 'Central LP'
     if not ch and order_no.startswith(('TX', 'TIV')):
         # online order fulfilled from whichever warehouse had stock; TIV- (from Sep 2026)
         # is the tax-invoice series for direct transfer-paid sales, often with no branch at all
@@ -169,16 +173,27 @@ def read_export(path):
 
 def main():
     assert SRCS, 'no order_detail_*.xlsx in data/raw/'
-    data, seen = [], {}
+    # Each month is taken whole from the newest export that contains it (file names
+    # carry the export timestamp, so sorted order = oldest first). Invoices are often
+    # issued after month end and dated back (e.g. consignment invoices dated the last
+    # day of the month), so a later re-export of a month is more complete than the
+    # first one. Taking a month from one file only also rules out double counting.
+    by_file = []
     for path in SRCS:
         rows = read_export(path)
         months = {parse_dmy(r['Date']).strftime('%Y-%m') for r in rows if r['Date']}
-        # the same month in two exports would double-count it; replace the older file instead
-        clash = {m: seen[m] for m in months if m in seen}
-        assert not clash, f'{path.name} repeats months already loaded from {clash}'
-        seen.update({m: path.name for m in months})
-        data += rows
-        print(f'read {path.name}: {len(rows)} rows, {min(months)}..{max(months)}')
+        by_file.append((path, rows, months))
+    owner = {}
+    for path, _, months in by_file:
+        for m in months:
+            owner[m] = path.name  # later (newer) files overwrite earlier ones
+    data = []
+    for path, rows, months in by_file:
+        mine = sorted(m for m in months if owner[m] == path.name)
+        data += [r for r in rows if r['Date'] and parse_dmy(r['Date']).strftime('%Y-%m') in mine]
+        skipped = sorted(months - set(mine))
+        print(f'read {path.name}: {len(rows)} rows, uses {", ".join(mine) or "none"}'
+              + (f' (newer export wins for {", ".join(skipped)})' if skipped else ''))
 
     def g(r, k):
         return r[k]
