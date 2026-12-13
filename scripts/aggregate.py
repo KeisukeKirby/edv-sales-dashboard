@@ -31,15 +31,17 @@ def ser(v_vat_incl):
 
 def apply_confirmed_adjustments(data):
     """Apply confirmed reporting corrections to the 2026 snapshot."""
-    sep, oct_ = '2026-09', '2026-10'
+    sep = '2026-09'
     if sep in data['months']:
         # Export is confirmed on a tax-exclusive, amount-only basis.
         data['ch'].setdefault('Export', {}).setdefault(sep, [124198, 0, 0])
-    # Both records have two invoices, zero units, and only Service revenue.
-    # Apply each month separately so partial exports also reconcile.
+    # The record has two invoices, zero units, and only Service revenue.
     marketing = data['ch'].get('Marketing BFT', {})
     brands = data['ch_brand'].get('Marketing BFT', {})
-    for month, reported, corrected in ((sep, 186000, 146000), (oct_, 146000, 186000)):
+    # The accounting team's final Jan-Nov figures (2026-12-14) put Marketing BFT at
+    # 146,000 in both September and October, so only September is corrected; the
+    # earlier October 146,000 -> 186,000 swap was dropped.
+    for month, reported, corrected in ((sep, 186000, 146000),):
         if marketing.get(month) == [reported, 0, 2] and brands.get(month) == {'Service': [reported, 0]}:
             marketing[month][0] = corrected
             brands[month]['Service'][0] = corrected
