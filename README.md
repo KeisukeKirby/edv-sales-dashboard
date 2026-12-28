@@ -12,7 +12,7 @@ Endeavors Co., Ltd.(EDV)の売上実績。EDV の収入表(Before Vat)を正と�
 ## 更新手順
 
 ```
-python scripts/etl.py   # data/raw/ の order_detail_*.xlsx をすべて読み込んで結合(同じ月が2ファイルにあるとエラー)
+python scripts/etl.py   # data/raw/ の order_detail_*.xlsx をすべて読み込んで結合(同じ月が複数ファイルにあれば最新のエクスポートを使う)
 python scripts/aggregate.py
 python scripts/build.py
 ```
