@@ -1185,6 +1185,9 @@ function renderChDetail() {
 /* ------------------------------------------------------------------ daily calendar + weekday chart */
 const SAT_COLOR = '#3987e5', SUN_COLOR = '#e66767', WEEKDAY_COLOR = 'var(--other-gray)';
 const k1 = v => (v / 1000).toFixed(1); // THB -> THB thousand, one decimal
+// The newest month may be exported before it ends: averages must not divide by days that have no data yet.
+const LAST_SALE_DATE = Object.values(DATA.daily).flatMap(o => Object.keys(o)).sort().pop() || '';
+const daysWithData = (m, nDays) => (LAST_SALE_DATE.slice(0, 7) === m ? +LAST_SALE_DATE.slice(8) : nDays);
 function renderCalendar() {
   const s = S.calStore, m = S.calMonth, dd = DATA.daily[s] || {};
   const y = +m.slice(0, 4), mo = +m.slice(5), nDays = new Date(y, mo, 0).getDate();
@@ -1211,9 +1214,9 @@ function renderCalendar() {
   $('calSummary').textContent = sold.length ? tf('cal_sum_fmt', { tot: fmt(tot / 1000, 1), n: sold.length, avg: k1(tot / sold.length),
     best: `${mName(m)}${best.n}${LANG === 'ja' ? '日' : ''} (${WEEKDAYS[LANG][best.wd]}) ${k1(best.v[0])}` }) : t('no_data');
 
-  // weekday totals; the average divides by how many of that weekday the month has
+  // weekday totals; the average divides by how many of that weekday the month has (so far)
   const wd = [...Array(7)].map((_, i) => { const ds = days.filter(x => x.wd === i);
-    return { tot: ds.reduce((a, x) => a + x.v[0], 0), n: ds.length }; });
+    return { tot: ds.reduce((a, x) => a + x.v[0], 0), n: ds.filter(x => x.n <= daysWithData(m, nDays)).length }; });
   const series = [
     { color: WEEKDAY_COLOR, values: wd.map((w, i) => (i < 5 ? w.tot / 1000 : 0)) },
     { color: SAT_COLOR, values: wd.map((w, i) => (i === 5 ? w.tot / 1000 : 0)) },
@@ -1233,7 +1236,7 @@ function renderWeekdayByMonth() {
   const dd = {}; // date -> [amount] summed over the chosen stores
   stores.forEach(s => { for (const d in DATA.daily[s] || {}) dd[d] = [(dd[d] || [0])[0] + DATA.daily[s][d][0]]; });
   const grid = MV.map(m => {
-    const y = +m.slice(0, 4), mo = +m.slice(5), n = new Date(y, mo, 0).getDate(), lead = (new Date(y, mo - 1, 1).getDay() + 6) % 7;
+    const y = +m.slice(0, 4), mo = +m.slice(5), n = daysWithData(m, new Date(y, mo, 0).getDate()), lead = (new Date(y, mo - 1, 1).getDay() + 6) % 7;
     const w = [...Array(7)].map(() => ({ tot: 0, n: 0 }));
     for (let i = 0; i < n; i++) { const c = w[(lead + i) % 7]; c.n++; c.tot += (dd[`${m}-${String(i + 1).padStart(2, '0')}`] || [0])[0]; }
     return { m, w, tot: w.reduce((a, c) => a + c.tot, 0), n };
